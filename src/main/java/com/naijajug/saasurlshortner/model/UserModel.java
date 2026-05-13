@@ -16,7 +16,7 @@ import java.util.UUID;
 @ToString
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "user")
+@Table(name = "users")
 public class UserModel {
 
     @Id
@@ -32,6 +32,7 @@ public class UserModel {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles",joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "role")
+    @Enumerated(EnumType.STRING)
     private Set<Roles> roles;
     @CreationTimestamp
     @Column(name = "created_date")

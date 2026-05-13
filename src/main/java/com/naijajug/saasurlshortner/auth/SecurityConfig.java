@@ -28,6 +28,7 @@ public class SecurityConfig {
 
     private final UserDetailsService userDetailsService;
     private  final SecConfig secConfig;
+    private  final JwtAuthFilter jwtAuthFilter;
 
 
     @Bean
@@ -44,10 +45,10 @@ public class SecurityConfig {
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 // Set custom authentication provider
-                .authenticationProvider(secConfig.authenticationProvider());
+                .authenticationProvider(secConfig.authenticationProvider())
 
                 // Add JWT filter before Spring Security's default filter
-//                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
