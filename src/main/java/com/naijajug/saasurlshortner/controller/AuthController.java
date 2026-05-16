@@ -3,10 +3,14 @@ package com.naijajug.saasurlshortner.controller;
 import com.naijajug.saasurlshortner.dto.request.CreateUserRequest;
 import com.naijajug.saasurlshortner.dto.request.LoginRequest;
 import com.naijajug.saasurlshortner.dto.response.AuthResponse;
+import com.naijajug.saasurlshortner.dto.response.LogoutResponse;
 import com.naijajug.saasurlshortner.dto.response.ResponseWrapper;
 import com.naijajug.saasurlshortner.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,14 +26,19 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    public ResponseWrapper<AuthResponse> addNewUser(@RequestBody CreateUserRequest payload) {
+    public ResponseWrapper<AuthResponse> signup(@RequestBody @Valid CreateUserRequest payload) {
         return userService.signup(payload);
     }
 
     // Removed the role checks here as they are already managed in SecurityConfig
 
     @PostMapping("/login")
-    public  ResponseWrapper<AuthResponse> authenticateAndGetToken(@RequestBody LoginRequest payload) {
+    public  ResponseWrapper<AuthResponse> login(@RequestBody @Valid LoginRequest payload) {
        return  userService.login(payload);
+    }
+
+    @PutMapping("/logout")
+    public  ResponseWrapper<LogoutResponse> logout() {
+        return  userService.logOut();
     }
 }

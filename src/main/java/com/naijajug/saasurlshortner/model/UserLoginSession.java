@@ -22,7 +22,7 @@ public class UserLoginSession {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
     private UUID id;
-    @Column(name = "active_session_d")
+    @Column(name = "active_session_id")
     private String activeSessionId;
     @Column(name = "user_id")
     private UUID userId;

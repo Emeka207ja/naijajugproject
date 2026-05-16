@@ -1,6 +1,7 @@
 package com.naijajug.saasurlshortner.auth;
 
 
+import com.naijajug.saasurlshortner.dto.helper.TokenClaims;
 import com.naijajug.saasurlshortner.enums.Roles;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -43,27 +44,30 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
+    //TODO: extract and remove this method
     public String extractUsername(String token) {
         return extractAllClaims(token).getSubject();
     }
 
-    public String extractUserSessionId(String token) {
-        Claims claims = extractAllClaims(token);
-        return  (String)claims.get("sessionId");
-    }
-    public String extractTenancyId(String token) {
-        Claims claims = extractAllClaims(token);
-        return  (String)claims.get("tenancyId");
-    }
-
+    //TODO: extract and remove this method
     public Date extractExpiration(String token) {
         return extractAllClaims(token).getExpiration();
     }
 
-    public Set<Roles> extractRoles(String token){
+    public TokenClaims extractTokenClaims(String token){
         Claims claims = extractAllClaims(token);
+        String username = claims.getSubject();
+        String sessionId = (String)claims.get("sessionId");
         List<String> roles = claims.get("role",List.class);
-        return roles.stream().map(Roles::valueOf).collect(Collectors.toSet());
+        Set<Roles> rolesSet = roles.stream().map(Roles::valueOf).collect(Collectors.toSet());
+        String tenancyId = (String)claims.get("tenancyId");
+
+        return TokenClaims.builder()
+                .userSessionId(sessionId)
+                .roles(rolesSet)
+                .username(username)
+                .tenancyId(tenancyId)
+                .build();
     }
 
 
