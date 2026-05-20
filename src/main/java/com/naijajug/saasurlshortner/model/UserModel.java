@@ -1,6 +1,7 @@
 package com.naijajug.saasurlshortner.model;
 
 import com.naijajug.saasurlshortner.enums.Roles;
+import com.naijajug.saasurlshortner.enums.UserType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -10,15 +11,12 @@ import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
 @Entity
-@Getter
-@Setter
+@Data
 @Builder
-@ToString
 @AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "users")
 public class UserModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id")
@@ -34,6 +32,9 @@ public class UserModel {
     @Column(name = "role")
     @Enumerated(EnumType.STRING)
     private Set<Roles> roles;
+    @Column(name = "user_type")
+    @Enumerated(EnumType.STRING)
+    private UserType userType;
     @CreationTimestamp
     @Column(name = "created_date")
     LocalDateTime createdDate;

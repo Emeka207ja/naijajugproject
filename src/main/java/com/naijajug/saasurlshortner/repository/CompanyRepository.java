@@ -1,0 +1,23 @@
+package com.naijajug.saasurlshortner.repository;
+
+import com.naijajug.saasurlshortner.dto.response.CompanyProfile;
+import com.naijajug.saasurlshortner.model.Company;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+import java.util.UUID;
+@Repository
+public interface CompanyRepository extends JpaRepository<Company, UUID> {
+    Optional<Company> findByName(String name);
+    boolean existsByAdminId(UUID adminId);
+
+    @Query("SELECT new com.naijajug.saasurlshortner.dto.response.CompanyProfile(c.id," +
+            "u.name,c.adminId," +
+            "c.name,c.supportEmail," +
+            "c.createdDate," +
+            "c.updatedDate) FROM Company c JOIN UserModel u ON u.id = c.adminId")
+    Optional<CompanyProfile> fetchCompanyProfile(@Param("adminId") UUID adminId);
+}
