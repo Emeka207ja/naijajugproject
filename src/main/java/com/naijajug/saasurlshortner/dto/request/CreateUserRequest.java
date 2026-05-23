@@ -19,5 +19,6 @@ public class CreateUserRequest {
     @Email(message = "provide a valid email")
     private String email;
     private String password;
+    @Deprecated
     private Set<Roles> roles;
 }

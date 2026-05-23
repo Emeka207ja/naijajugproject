@@ -8,6 +8,8 @@ import com.naijajug.saasurlshortner.dto.request.LoginRequest;
 import com.naijajug.saasurlshortner.dto.response.AuthResponse;
 import com.naijajug.saasurlshortner.dto.response.LogoutResponse;
 import com.naijajug.saasurlshortner.dto.response.ResponseWrapper;
+import com.naijajug.saasurlshortner.enums.Roles;
+import com.naijajug.saasurlshortner.enums.UserType;
 import com.naijajug.saasurlshortner.exceptions.AccessDeniedException;
 import com.naijajug.saasurlshortner.exceptions.BadRequestException;
 import com.naijajug.saasurlshortner.exceptions.ResourceNotFoundException;
@@ -34,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -48,21 +51,46 @@ public class UserServiceImpl implements UserService {
     private  final SecurityUtilsService securityUtilsService;
     @Override
     @Transactional
-    public ResponseWrapper<AuthResponse> signup(CreateUserRequest payload) {
+    public ResponseWrapper<AuthResponse> signupAgent(CreateUserRequest payload) {
         log.info("AUTH LOG: signup payload: {}",payload);
 
         Optional<UserModel> userModel = userModelRepository.findByEmail(payload.getEmail());
         if (userModel.isPresent()) throw new BadRequestException("Error occupied,please use another email!");
+        Set<Roles> agentRoles = Set.of(Roles.ADMIN);
 
         UserModel user = UserModel.builder()
                 .name(payload.getName())
                 .email(payload.getEmail())
                 .password(passwordEncoder.encode(payload.getPassword()))
-                .roles(payload.getRoles())
+                .roles(agentRoles)
+                .userType(UserType.ADMIN)
                 .build();
         UserModel savedUser = userModelRepository.save(user);
         String sessionId = LocalDateTime.now().toString();
-        String token = jwtService.generateToken(payload.getEmail(), payload.getRoles(),sessionId,savedUser.getId());
+        String token = jwtService.generateToken(payload.getEmail(), agentRoles,sessionId,savedUser.getId());
+        return buildAuthResponse(savedUser.getId(),token,
+                "Signup successful",
+                HttpStatusCode.valueOf(HttpStatus.CREATED.value()));
+    }
+
+    @Override
+    public ResponseWrapper<AuthResponse> signupSystemAmin(CreateUserRequest payload) {
+        log.info("AUTH LOG: SYSADMIN signup payload: {}",payload);
+
+        Optional<UserModel> userModel = userModelRepository.findByEmail(payload.getEmail());
+        if (userModel.isPresent()) throw new BadRequestException("Error occupied,please use another email!");
+        Set<Roles> agentRoles = Set.of(Roles.SYSTEM_ADMIN);
+
+        UserModel user = UserModel.builder()
+                .name(payload.getName())
+                .email(payload.getEmail())
+                .password(passwordEncoder.encode(payload.getPassword()))
+                .roles(agentRoles)
+                .userType(UserType.SYSTEM_ADMIN)
+                .build();
+        UserModel savedUser = userModelRepository.save(user);
+        String sessionId = LocalDateTime.now().toString();
+        String token = jwtService.generateToken(payload.getEmail(), agentRoles,sessionId,savedUser.getId());
         return buildAuthResponse(savedUser.getId(),token,
                 "Signup successful",
                 HttpStatusCode.valueOf(HttpStatus.CREATED.value()));

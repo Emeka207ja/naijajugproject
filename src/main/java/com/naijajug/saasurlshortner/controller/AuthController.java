@@ -14,7 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
@@ -25,12 +25,15 @@ public class AuthController {
         return "Welcome this endpoint is not secure";
     }
 
-    @PostMapping("/signup")
-    public ResponseWrapper<AuthResponse> signup(@RequestBody @Valid CreateUserRequest payload) {
-        return userService.signup(payload);
+    @PostMapping("/sysadmin/signup")
+    public ResponseWrapper<AuthResponse> signupSystemAdmin(@RequestBody @Valid CreateUserRequest payload) {
+        return userService.signupSystemAmin(payload);
     }
 
-    // Removed the role checks here as they are already managed in SecurityConfig
+    @PostMapping("/agent/signup")
+    public ResponseWrapper<AuthResponse> signupAgent(@RequestBody @Valid CreateUserRequest payload) {
+        return userService.signupAgent(payload);
+    }
 
     @PostMapping("/login")
     public  ResponseWrapper<AuthResponse> login(@RequestBody @Valid LoginRequest payload) {

@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 
 public enum ServiceOffering {
     URL_SHORTNER_SERVICE("Url Shortner service",true),
-    MONEY_TRANSFER_SERVICE("Money transfer service",false),
+    MONEY_TRANSFER_SERVICE("Money transfer service",true),
     AIRTIME_DATA_SERVICE("Airtime and data service",false);
     @Getter
     private String description;

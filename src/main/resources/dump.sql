@@ -41,25 +41,27 @@ CREATE  TABLE company(
         FOREIGN KEY(admin_id) REFERENCES users(id)
 )
 
+CREATE TABLE principal_service_offering(
+    id UUID primary key,
+    service VARCHAR(50) NOT NULL,
+    active boolean DEFAULT true,
+    created_date TIMESTAMP default CURRENT_TIMESTAMP,
+    updated_date TIMESTAMP default  CURRENT_TIMESTAMP,
+)
 
+CREATE TABLE agent_service_offering(
+    id UUID primary key,
+    principal_service_id UUID NOT NULL,
+    active boolean DEFAULT  true,
+    company_id UUID NOT NULL,
+    created_date TIMESTAMP default CURRENT_TIMESTAMP,
+    updated_date TIMESTAMP default  CURRENT_TIMESTAMP,
 
--- @Table(name = "company")
--- public class Company {
---     @Id
---     @GeneratedValue(strategy = GenerationType.UUID)
---     private UUID id;
---     @Column(name = "admin_id")
---     private UUID adminId;
---     @Column(name = "name")
---     private String name;
---     @Column(name = "support_email")
---     private String supportEmail;
---     @CreationTimestamp
--- @Column(name = "created_date")
---     private LocalDateTime createdDate;
---     @UpdateTimestamp
--- @Column(name = "updated_date")
---     private LocalDateTime updatedDate;
--- }
+    CONSTRAINT fk_agent_service_psi
+        FOREIGN KEY(principal_service_id) REFERENCES principal_service_offering(id),
+    CONSTRAINT fk_agent_service_ci
+        FOREIGN KEY(company_id) REFERENCES company(id),
+)
+
 
 

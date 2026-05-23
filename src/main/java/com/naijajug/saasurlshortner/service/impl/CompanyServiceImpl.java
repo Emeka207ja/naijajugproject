@@ -68,6 +68,12 @@ public class CompanyServiceImpl implements CompanyService {
                 .message(profile == null? "no company created yet" : "Company profile fetched successfully")
                 .build();
     }
+
+    @Override
+    public ResponseWrapper<CompanyProfile> fetchCompanyById(UUID companyId) {
+        return null;
+    }
+
     private UUID getCallerAdminId(UserType userType, @Nullable UUID adminId,UserProxy user){
         if (userType.equals(UserType.ADMIN)) return  user.getId();
         if (userType.equals(UserType.SYSTEM_ADMIN) && adminId != null) return  adminId;

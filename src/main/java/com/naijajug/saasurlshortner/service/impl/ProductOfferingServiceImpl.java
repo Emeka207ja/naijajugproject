@@ -1,16 +1,21 @@
 package com.naijajug.saasurlshortner.service.impl;
 
+import com.naijajug.saasurlshortner.dto.proxy.AgentServiceOfferingProxy;
 import com.naijajug.saasurlshortner.dto.proxy.PrincipalServiceProxy;
 import com.naijajug.saasurlshortner.dto.proxy.UserProxy;
-import com.naijajug.saasurlshortner.dto.request.CreateProductOffering;
-import com.naijajug.saasurlshortner.dto.response.CreateProductResponse;
-import com.naijajug.saasurlshortner.dto.response.ResponseWrapper;
-import com.naijajug.saasurlshortner.dto.response.ServiceOfferingResponse;
+import com.naijajug.saasurlshortner.dto.request.CreateAgentProductOfferingRequest;
+import com.naijajug.saasurlshortner.dto.request.CreatePrincipalProductOfferingRequest;
+import com.naijajug.saasurlshortner.dto.response.*;
 import com.naijajug.saasurlshortner.enums.ServiceOffering;
 import com.naijajug.saasurlshortner.enums.UserType;
 import com.naijajug.saasurlshortner.exceptions.AccessDeniedException;
+import com.naijajug.saasurlshortner.exceptions.ResourceNotFoundException;
+import com.naijajug.saasurlshortner.model.AgentServiceOffering;
+import com.naijajug.saasurlshortner.model.PrincipalServiceOffering;
 import com.naijajug.saasurlshortner.repository.AgentServiceOfferingRepository;
 import com.naijajug.saasurlshortner.repository.PrincipalServiceOfferingRepository;
+import com.naijajug.saasurlshortner.service.CompanyService;
+import com.naijajug.saasurlshortner.service.CustomerService;
 import com.naijajug.saasurlshortner.service.ProductOfferingService;
 import com.naijajug.saasurlshortner.utils.SecurityUtilsService;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @Slf4j
@@ -30,19 +32,75 @@ public class ProductOfferingServiceImpl implements ProductOfferingService {
     private final PrincipalServiceOfferingRepository principalServiceOfferingRepository;
     private  final AgentServiceOfferingRepository agentServiceOfferingRepository;
     private  final SecurityUtilsService securityUtilsService;
+    private  final CompanyService companyService;
+    private  final CustomerService customerService;
 
 
     @Override
-    public ResponseWrapper<CreateProductResponse> createService(CreateProductOffering payload) {
+    public ResponseWrapper<CreateProductResponse> createPrincipalService(CreatePrincipalProductOfferingRequest payload) {
 
         UserProxy loggedInUser = getSecurityPrincipal();
+        if (!loggedInUser.getUserType().equals(UserType.SYSTEM_ADMIN)) throw new AccessDeniedException("Unauthorized operation!");
+        PrincipalServiceOffering serviceOffering = PrincipalServiceOffering.builder()
+                .service(payload.getServiceOffering())
+                .active(Boolean.TRUE)
+                .build();
 
-        return null;
+      PrincipalServiceOffering savedService =  principalServiceOfferingRepository.save(serviceOffering);
+
+        return mapProductResponse(savedService.getId(),HttpStatus.CREATED,"Service created successfully");
     }
 
     @Override
-    public ResponseWrapper<CreateProductResponse> disableService(UUID serviceId) {
-        return null;
+    public ResponseWrapper<CreateProductResponse> createAgentService(CreateAgentProductOfferingRequest payload) {
+        UserProxy loggedInUser = getSecurityPrincipal();
+        if (!loggedInUser.getUserType().equals(UserType.ADMIN) &&
+                !loggedInUser.getUserType().equals(UserType.SYSTEM_ADMIN)) throw new AccessDeniedException("Unauthorized operation");
+
+        ResponseWrapper<CompanyProfile> companyProfileResponse = companyService.fetchCompanyById(payload.getCompanyId());
+        CompanyProfile companyProfile = companyProfileResponse.getData();
+        if (companyProfile == null) throw new ResourceNotFoundException("Selected company not found!");
+        Optional<PrincipalServiceOffering> serviceOffering = principalServiceOfferingRepository.findById(payload.getServiceOfferingId());
+        if (serviceOffering.isEmpty()) throw new ResourceNotFoundException("Selected service not found!");
+        AgentServiceOffering agentServiceOffering = AgentServiceOffering.builder()
+                .principalServiceId(payload.getServiceOfferingId())
+                .companyId(payload.getCompanyId())
+                .active(Boolean.TRUE)
+                .build();
+        AgentServiceOffering savedOffering = agentServiceOfferingRepository.save(agentServiceOffering);
+
+        return mapProductResponse(savedOffering.getId(),HttpStatus.CREATED,"Service created successfully");
+    }
+
+
+
+    @Override
+    public ResponseWrapper<CreateProductResponse> disableAgentService(UUID serviceId) {
+        UserProxy loggedInUser = getSecurityPrincipal();
+        if (!loggedInUser.getUserType().equals(UserType.ADMIN) &&
+                !loggedInUser.getUserType().equals(UserType.SYSTEM_ADMIN)) throw new AccessDeniedException("Unauthorized operation");
+
+        Optional<AgentServiceOffering> agentServiceOfferingOptional = agentServiceOfferingRepository.findById(serviceId);
+        if (agentServiceOfferingOptional.isEmpty()) throw new ResourceNotFoundException("Service not found!");
+        AgentServiceOffering serviceOffering = agentServiceOfferingOptional.get();
+
+        serviceOffering.setActive(Boolean.TRUE);
+        agentServiceOfferingRepository.save(serviceOffering);
+
+        return mapProductResponse(serviceId,HttpStatus.OK,"Service disabled successfully");
+    }
+
+    @Override
+    public ResponseWrapper<CreateProductResponse> disablePrincipalService(UUID serviceId) {
+        UserProxy loggedInUser = getSecurityPrincipal();
+        if (!loggedInUser.getUserType().equals(UserType.SYSTEM_ADMIN)) throw new AccessDeniedException("Unauthorized operation");
+        Optional<PrincipalServiceOffering> serviceOfferingOptional = principalServiceOfferingRepository.findById(serviceId);
+
+        if (serviceOfferingOptional.isEmpty()) throw new ResourceNotFoundException("Service not found");
+        PrincipalServiceOffering serviceOffering = serviceOfferingOptional.get();
+        serviceOffering.setActive(Boolean.TRUE);
+        principalServiceOfferingRepository.save(serviceOffering);
+        return mapProductResponse(serviceId,HttpStatus.OK,"Service disabled successfully");
     }
 
     @Override
@@ -72,11 +130,46 @@ public class ProductOfferingServiceImpl implements ProductOfferingService {
                 .build();
     }
 
+    @Override
+    public ResponseWrapper<List<ServiceOfferingResponse>> fetchAgentService(final UUID adminId) {
+        UserProxy loggedInUser = getSecurityPrincipal();
+
+        List<AgentServiceOfferingProxy> agentServiceOfferingProxyList = new ArrayList<>();
+
+        if (loggedInUser.getUserType().equals(UserType.SYSTEM_ADMIN)){
+            agentServiceOfferingProxyList = agentServiceOfferingRepository.getAgentActiveServices(adminId);
+        }else if (loggedInUser.getUserType().equals(UserType.ADMIN)){
+            agentServiceOfferingProxyList = agentServiceOfferingRepository.getAgentActiveServices(loggedInUser.getId());
+        }else {
+            ResponseWrapper<CustomerProfile> customerProfileResponseWrapper = customerService.getCustomerProfileByUserId(loggedInUser.getId());
+            if (customerProfileResponseWrapper.getData() == null) throw new AccessDeniedException("error occurred!");
+            agentServiceOfferingProxyList = agentServiceOfferingRepository.getAgentActiveServices(customerProfileResponseWrapper.getData().adminId());
+
+        }
+        List<ServiceOfferingResponse> responseList = agentServiceOfferingProxyList.stream()
+                .map(item-> new ServiceOfferingResponse(item.getService(),item.getService().getDescription(),item.getId()))
+                .toList();
+        return ResponseWrapper.<List<ServiceOfferingResponse>>builder()
+                .data(responseList)
+                .message("Service fetched successfully")
+                .statusCode(HttpStatus.OK)
+                .build();
+
+
+    }
 
 
     private UserProxy getSecurityPrincipal(){
         Optional<UserProxy> userProxyOptional = securityUtilsService.getPrincipal();
         if (userProxyOptional.isEmpty()) throw new AccessDeniedException("Error occurred!");
         return userProxyOptional.get();
+    }
+
+    private static ResponseWrapper<CreateProductResponse> mapProductResponse(UUID savedOfferingId,HttpStatus status,String message) {
+        return ResponseWrapper.<CreateProductResponse>builder()
+                .data(new CreateProductResponse(savedOfferingId))
+                .message(message)
+                .statusCode(status)
+                .build();
     }
 }

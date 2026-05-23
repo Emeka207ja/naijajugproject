@@ -77,6 +77,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }catch (ExpiredJwtException ex){
             formatResponse(response,"Invalid auth token",HttpStatus.FORBIDDEN,HttpServletResponse.SC_FORBIDDEN);
         }catch (Exception ex){
+            ex.printStackTrace();
             formatResponse(response,"Something went wrong",HttpStatus.INTERNAL_SERVER_ERROR,HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
     }

@@ -2,6 +2,7 @@ package com.naijajug.saasurlshortner.model;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
@@ -13,7 +14,8 @@ import java.util.UUID;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "agent_service-offering")
+@Builder
+@Table(name = "agent_service_offering")
 public class AgentServiceOffering {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
