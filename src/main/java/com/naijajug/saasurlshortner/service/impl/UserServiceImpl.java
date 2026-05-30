@@ -2,6 +2,7 @@ package com.naijajug.saasurlshortner.service.impl;
 
 import com.naijajug.saasurlshortner.auth.AuthUserDetails;
 import com.naijajug.saasurlshortner.auth.JwtService;
+import com.naijajug.saasurlshortner.dto.helper.SavedUserResponse;
 import com.naijajug.saasurlshortner.dto.proxy.UserProxy;
 import com.naijajug.saasurlshortner.dto.request.CreateUserRequest;
 import com.naijajug.saasurlshortner.dto.request.LoginRequest;
@@ -58,17 +59,10 @@ public class UserServiceImpl implements UserService {
         if (userModel.isPresent()) throw new BadRequestException("Error occupied,please use another email!");
         Set<Roles> agentRoles = Set.of(Roles.ADMIN);
 
-        UserModel user = UserModel.builder()
-                .name(payload.getName())
-                .email(payload.getEmail())
-                .password(passwordEncoder.encode(payload.getPassword()))
-                .roles(agentRoles)
-                .userType(UserType.ADMIN)
-                .build();
-        UserModel savedUser = userModelRepository.save(user);
-        String sessionId = LocalDateTime.now().toString();
-        String token = jwtService.generateToken(payload.getEmail(), agentRoles,sessionId,savedUser.getId());
-        return buildAuthResponse(savedUser.getId(),token,
+
+        SavedUserResponse savedUserResponse = saveUserDetailsAndSession(payload.getName(),payload.getEmail(),payload.getPassword(),agentRoles);
+
+        return buildAuthResponse(savedUserResponse.getUserId(),savedUserResponse.getToken(),
                 "Signup successful",
                 HttpStatusCode.valueOf(HttpStatus.CREATED.value()));
     }
@@ -79,19 +73,21 @@ public class UserServiceImpl implements UserService {
 
         Optional<UserModel> userModel = userModelRepository.findByEmail(payload.getEmail());
         if (userModel.isPresent()) throw new BadRequestException("Error occupied,please use another email!");
-        Set<Roles> agentRoles = Set.of(Roles.SYSTEM_ADMIN);
+        Set<Roles> systemAdminRole = Set.of(Roles.SYSTEM_ADMIN);
 
-        UserModel user = UserModel.builder()
-                .name(payload.getName())
-                .email(payload.getEmail())
-                .password(passwordEncoder.encode(payload.getPassword()))
-                .roles(agentRoles)
-                .userType(UserType.SYSTEM_ADMIN)
-                .build();
-        UserModel savedUser = userModelRepository.save(user);
-        String sessionId = LocalDateTime.now().toString();
-        String token = jwtService.generateToken(payload.getEmail(), agentRoles,sessionId,savedUser.getId());
-        return buildAuthResponse(savedUser.getId(),token,
+        SavedUserResponse savedUserResponse = saveUserDetailsAndSession(payload.getName(),payload.getEmail(),payload.getPassword(),systemAdminRole);
+
+        return buildAuthResponse(savedUserResponse.getUserId(),savedUserResponse.getToken(),
+                "Signup successful",
+                HttpStatusCode.valueOf(HttpStatus.CREATED.value()));
+    }
+
+    @Override
+    public ResponseWrapper<AuthResponse> signupCustomer(CreateUserRequest payload) {
+        Set<Roles> customerRoles = Set.of(Roles.USER);
+        SavedUserResponse savedUserResponse = saveUserDetailsAndSession(payload.getName(),payload.getEmail(),payload.getPassword(),customerRoles);
+
+        return buildAuthResponse(savedUserResponse.getUserId(),savedUserResponse.getToken(),
                 "Signup successful",
                 HttpStatusCode.valueOf(HttpStatus.CREATED.value()));
     }
@@ -141,5 +137,20 @@ public class UserServiceImpl implements UserService {
                 .message(message)
                 .statusCode(statusCode)
                 .build();
+    }
+
+    private SavedUserResponse saveUserDetailsAndSession(String name, String email, String password, Set<Roles> agentRoles){
+        UserModel user = UserModel.builder()
+                .name(name)
+                .email(email)
+                .password(passwordEncoder.encode(password))
+                .roles(agentRoles)
+                .userType(UserType.SYSTEM_ADMIN)
+                .build();
+        UserModel savedUser = userModelRepository.save(user);
+        String sessionId = LocalDateTime.now().toString();
+        userLoginSessionService.createLoginSession(sessionId,user.getId());
+        String token  = jwtService.generateToken(email, agentRoles,sessionId,savedUser.getId());
+        return new SavedUserResponse(savedUser.getId(),token);
     }
 }

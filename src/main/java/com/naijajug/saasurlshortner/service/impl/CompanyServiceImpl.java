@@ -60,7 +60,7 @@ public class CompanyServiceImpl implements CompanyService {
         UUID callerAdminId = getCallerAdminId(user.getUserType(),adminId,user);
         Optional<CompanyProfile> companyProfileOptional = companyRepository.fetchCompanyProfile(callerAdminId);
 
-        CompanyProfile profile = companyProfileOptional.isPresent()? companyProfileOptional.get() : null;
+        CompanyProfile profile = companyProfileOptional.orElse(null);
 
         return ResponseWrapper.<CompanyProfile>builder()
                 .data(profile)
@@ -70,6 +70,7 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     @Override
+    //TODO: implement this
     public ResponseWrapper<CompanyProfile> fetchCompanyById(UUID companyId) {
         return null;
     }
