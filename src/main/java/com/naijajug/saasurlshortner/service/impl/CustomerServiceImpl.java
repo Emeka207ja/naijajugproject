@@ -1,5 +1,7 @@
 package com.naijajug.saasurlshortner.service.impl;
 
+import com.naijajug.saasurlshortner.dto.proxy.CustomerProxy;
+import com.naijajug.saasurlshortner.dto.proxy.UserProxy;
 import com.naijajug.saasurlshortner.dto.request.CreateCustomerRequest;
 import com.naijajug.saasurlshortner.dto.response.AuthResponse;
 import com.naijajug.saasurlshortner.dto.response.CompanyProfile;
@@ -11,11 +13,15 @@ import com.naijajug.saasurlshortner.repository.CustomerRepository;
 import com.naijajug.saasurlshortner.service.CompanyService;
 import com.naijajug.saasurlshortner.service.CustomerService;
 import com.naijajug.saasurlshortner.service.UserService;
+import com.naijajug.saasurlshortner.utils.SecurityUtilsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 @Service
 @Slf4j
@@ -24,11 +30,35 @@ public class CustomerServiceImpl implements CustomerService {
     private  final CustomerRepository customerRepository;
     private final UserService userService;
     private  final CompanyService companyService;
+    private final SecurityUtilsService securityUtilsService;
     @Override
-    //TODO: implement this
     public ResponseWrapper<CustomerProfile> getCustomerProfileByUserId(UUID userId) {
-        return null;
+        Optional<CustomerProxy> customerProxyOptional = customerRepository.findCustomerByUserId(userId);
+        if (customerProxyOptional.isEmpty()) throw new ResourceNotFoundException("Customer not found!");
+        CustomerProxy customerProxy = customerProxyOptional.get();
+        CustomerProfile customerProfile = new CustomerProfile(customerProxy.getId(),
+                customerProxy.getName(),
+                customerProxy.getEmail(),
+                customerProxy.getUserId(),
+                customerProxy.getCompanyId(),
+                customerProxy.getCreatedDate(),
+                customerProxy.getUpdatedDate(),customerProxy.getCompanyName(),customerProxy.getAdminId());
+
+
+        return ResponseWrapper.<CustomerProfile>builder()
+                .data(customerProfile)
+                .message("Customer profile fetched successfully!")
+                .statusCode(HttpStatus.OK)
+                .build();
     }
+
+    @Override
+    public ResponseWrapper<CustomerProfile> fetchCustomerProfile() {
+        UserProxy loggedInUser = securityUtilsService.getSecurityPrincipal();
+        securityUtilsService.validateCustomerInRole();
+        return getCustomerProfileByUserId(loggedInUser.getId());
+    }
+
 
     @Override
     @Transactional

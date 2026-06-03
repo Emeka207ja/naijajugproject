@@ -63,5 +63,36 @@ CREATE TABLE agent_service_offering(
         FOREIGN KEY(company_id) REFERENCES company(id),
 )
 
+CREATE TABLE customers(
+    id UUID primary key,
+    name VARCHAR(255),
+    email VARCHAR(255),
+    user_id UUID,
+    company_id UUID,
+    created_date TIMESTAMP default CURRENT_TIMESTAMP,
+    updated_date TIMESTAMP default  CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_customer_user_id
+        FOREIGN KEY(user_id) REFERENCES users(id),
+
+    CONSTRAINT fk_customer_company_id
+        FOREIGN KEY(company_id) REFERENCES company(id)
+)
+
+CREATE TABLE enable_service_request(
+    id UUID primary key,
+    service_id UUID,
+    admin_id UUID,
+    service_request_status VARCHAR(255),
+    created_date TIMESTAMP default CURRENT_TIMESTAMP,
+    updated_date TIMESTAMP default  CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_ear_service_id
+        FOREIGN KEY(service_id) REFERENCES agent_service_offering(id),
+
+    CONSTRAINT fk_admin_id
+        FOREIGN KEY(admin_id) REFERENCES users(id)
+)
+
 
 

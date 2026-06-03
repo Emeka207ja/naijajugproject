@@ -8,6 +8,7 @@ import com.naijajug.saasurlshortner.dto.response.ResponseWrapper;
 import com.naijajug.saasurlshortner.enums.UserType;
 import com.naijajug.saasurlshortner.exceptions.AccessDeniedException;
 import com.naijajug.saasurlshortner.exceptions.BadRequestException;
+import com.naijajug.saasurlshortner.exceptions.ResourceNotFoundException;
 import com.naijajug.saasurlshortner.model.Company;
 import com.naijajug.saasurlshortner.repository.CompanyRepository;
 import com.naijajug.saasurlshortner.service.CompanyService;
@@ -70,9 +71,15 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     @Override
-    //TODO: implement this
     public ResponseWrapper<CompanyProfile> fetchCompanyById(UUID companyId) {
-        return null;
+        Optional<CompanyProfile> companyProfileOptional = companyRepository.fetchCompanyProfileById(companyId);
+        if (companyProfileOptional.isEmpty()) throw new ResourceNotFoundException("Company not found!");
+        CompanyProfile profile = companyProfileOptional.get();
+        return ResponseWrapper.<CompanyProfile>builder()
+                .data(profile)
+                .statusCode(HttpStatus.OK)
+                .message("Company profile fetched successfully")
+                .build();
     }
 
     private UUID getCallerAdminId(UserType userType, @Nullable UUID adminId,UserProxy user){

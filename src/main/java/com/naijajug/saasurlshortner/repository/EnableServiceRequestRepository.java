@@ -15,7 +15,7 @@ public interface EnableServiceRequestRepository extends JpaRepository<EnableServ
     @Query("SELECT new com.naijajug.saasurlshortner.dto.proxy.EnableServiceRequestProxy(e.id," +
             "e.serviceId," +
             "p.service," +
-            "a.adminId," +
+            "c.adminId," +
             "c.name," +
             "e.status," +
             "e.createdDate," +
