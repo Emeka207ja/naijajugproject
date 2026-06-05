@@ -41,6 +41,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/sysadmin/signup").permitAll()
                         .requestMatchers("/api/auth/agent/signup").permitAll()
                         .requestMatchers("/api/auth/customer/signup").permitAll()
+                        .requestMatchers("/api/auth/customer/login").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
                         .anyRequest().authenticated()
                 )

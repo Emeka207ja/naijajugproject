@@ -15,6 +15,7 @@ import java.util.UUID;
 @Repository
 public interface UserModelRepository extends JpaRepository<UserModel, UUID> {
     Optional<UserModel>findByEmail(String email);
+    Optional<UserModel> findById(UUID id);
 
 
     @Query("SELECT new com.naijajug.saasurlshortner.dto.proxy.UserProxy(u.id,u.name," +
@@ -25,7 +26,15 @@ public interface UserModelRepository extends JpaRepository<UserModel, UUID> {
             "u.userType) FROM UserModel u WHERE u.email = :email")
     Optional<UserProxy>findUserByEmail(@Param("email") String email);
 
-    @Query("SELECT u.roles FROM UserModel u WHERE u.email = :email")
-    Set<Roles> getUserRoles(@Param("email") String email);
+    @Query("SELECT new com.naijajug.saasurlshortner.dto.proxy.UserProxy(u.id,u.name," +
+            "u.password," +
+            "u.email," +
+            "u.createdDate," +
+            "u.updatedDate," +
+            "u.userType) FROM UserModel u WHERE u.id = :id")
+    Optional<UserProxy>findUserById(@Param("id") UUID id);
+
+    @Query("SELECT u.roles FROM UserModel u WHERE u.id = :id")
+    Set<Roles> getUserRoles(@Param("id") UUID id);
 
 }

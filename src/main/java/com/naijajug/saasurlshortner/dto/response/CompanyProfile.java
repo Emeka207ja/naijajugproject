@@ -1,7 +1,10 @@
 package com.naijajug.saasurlshortner.dto.response;
 
+import com.naijajug.saasurlshortner.enums.ServiceOffering;
 import lombok.Data;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 @Data
 public class CompanyProfile {
@@ -12,6 +15,7 @@ public class CompanyProfile {
     private String supportEmail;
     private LocalDateTime createdDate;
     private LocalDateTime updatedDate;
+    private List<ServiceOfferingResponse> modules;
 
     public CompanyProfile(UUID id, String adminName, UUID adminId,
                           String name, String supportEmail,

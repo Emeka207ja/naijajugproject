@@ -43,22 +43,27 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             token = authHeader.substring(7);
 
              claims = jwtService.extractTokenClaims(token);
+
+            System.out.println("CLAIMS LOG: " + claims);
         }
 
         try {
             if (claims != null && claims.getUsername() != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(claims.getUsername());
+//                UserDetails userDetails = userDetailsService.loadUserByUsername(claims.getUsername()); //previous implementation
+                UserDetails userDetails = userDetailsService.loadUserByUsername(claims.getTenancyId());
                 if (claims.getTenancyId() == null || claims.getUserSessionId() == null){
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     response.getWriter().write("Invalid token");
                     return;
                 }
+
                 String userActiveSessionId = userLoginSessionService.getUserSession(UUID.fromString(claims.getTenancyId()));
                 if (!userActiveSessionId.equals(claims.getUserSessionId())){
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     response.getWriter().write("Invalid token");
                     return;
                 }
+
                 if (jwtService.validateToken(token, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,

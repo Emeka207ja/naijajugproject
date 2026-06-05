@@ -3,6 +3,7 @@ package com.naijajug.saasurlshortner.service.impl;
 import com.naijajug.saasurlshortner.auth.AuthUserDetails;
 import com.naijajug.saasurlshortner.auth.JwtService;
 import com.naijajug.saasurlshortner.dto.helper.SavedUserResponse;
+import com.naijajug.saasurlshortner.dto.proxy.CustomerProxy;
 import com.naijajug.saasurlshortner.dto.proxy.UserProxy;
 import com.naijajug.saasurlshortner.dto.request.CreateUserRequest;
 import com.naijajug.saasurlshortner.dto.request.LoginRequest;
@@ -15,6 +16,7 @@ import com.naijajug.saasurlshortner.exceptions.AccessDeniedException;
 import com.naijajug.saasurlshortner.exceptions.BadRequestException;
 import com.naijajug.saasurlshortner.exceptions.ResourceNotFoundException;
 import com.naijajug.saasurlshortner.model.UserModel;
+import com.naijajug.saasurlshortner.repository.CustomerRepository;
 import com.naijajug.saasurlshortner.repository.UserModelRepository;
 import com.naijajug.saasurlshortner.service.UserLoginSessionService;
 import com.naijajug.saasurlshortner.service.UserService;
@@ -50,6 +52,7 @@ public class UserServiceImpl implements UserService {
     private final  AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private  final SecurityUtilsService securityUtilsService;
+    private final CustomerRepository customerRepository;
     @Override
     @Transactional
     public ResponseWrapper<AuthResponse> signupAgent(CreateUserRequest payload) {
@@ -84,6 +87,14 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public ResponseWrapper<AuthResponse> signupCustomer(CreateUserRequest payload) {
+        Optional<UserModel> userModel = userModelRepository.findByEmail(payload.getEmail());
+
+        if (userModel.isPresent() && userModel.get().getUserType() != null
+                && (userModel.get().getUserType().equals(UserType.SYSTEM_ADMIN)
+                || userModel.get().getUserType().equals(UserType.ADMIN))) throw new BadRequestException("Error occurred: try with different email");
+
+
+
         Set<Roles> customerRoles = Set.of(Roles.USER);
         SavedUserResponse savedUserResponse = saveUserDetailsAndSession(payload.getName(),payload.getEmail(),payload.getPassword(),customerRoles);
 
@@ -98,21 +109,43 @@ public class UserServiceImpl implements UserService {
         if (userModelOptional.isEmpty()) throw new ResourceNotFoundException("User not found!");
         UserModel user = userModelOptional.get();
         log.info("User details {}",user);
+        return getAuthResponseResponseWrapper(payload, user);
+    }
+
+    private ResponseWrapper<AuthResponse> getAuthResponseResponseWrapper(LoginRequest payload, UserModel user) {
+        try {
+             authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(user.getId().toString(), payload.getPassword())
+            );
+
+            String sessionId = LocalDateTime.now().toString();
+            String token = jwtService.generateToken(payload.getEmail(), user.getRoles(),sessionId, user.getId());
+
+
+            userLoginSessionService.createLoginSession(sessionId, user.getId());
+
+            return buildAuthResponse(user.getId(), token, "Login Successful", HttpStatusCode.valueOf(HttpStatus.OK.value()));
+        }catch (BadCredentialsException ex){
+            log.error("Error occurred: ",ex);
+            throw new AccessDeniedException("Invalid authentication credentials");
+        }
+    }
+
+    @Override
+    public ResponseWrapper<AuthResponse> customerLogin(LoginRequest payload, UUID companyId) {
        try {
-            authenticationManager.authenticate(
-                   new UsernamePasswordAuthenticationToken(payload.getEmail(), payload.getPassword())
-           );
+           Optional<CustomerProxy> customerProxyOptional = customerRepository.findCustomerByEmailAndCompanyId(payload.getEmail(),companyId);
+           if (customerProxyOptional.isEmpty()) throw new AccessDeniedException("Error occurred: invalid credentials");
+           CustomerProxy customerProxy = customerProxyOptional.get();
 
-           String sessionId = LocalDateTime.now().toString();
-           String token = jwtService.generateToken(payload.getEmail(), user.getRoles(),sessionId,user.getId());
+           Optional<UserModel> userModelOptional = userModelRepository.findById(customerProxy.getUserId());
 
+           if (userModelOptional.isEmpty()) throw new AccessDeniedException("Invalid authentication credentials");
 
-           userLoginSessionService.createLoginSession(sessionId,user.getId());
-
-           return  buildAuthResponse(user.getId(),token,"Login Successful",HttpStatusCode.valueOf(HttpStatus.OK.value()));
-       }catch (BadCredentialsException ex){
-           log.error("Error occurred: ",ex);
-           throw new AccessDeniedException("Invalid authentication credentials");
+           return getAuthResponseResponseWrapper(payload,userModelOptional.get());
+       }catch (Exception e){
+           log.error("Error occurred: ",e);
+           throw new BadRequestException(e.getMessage());
        }
     }
 

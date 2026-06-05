@@ -41,4 +41,15 @@ public interface CustomerRepository extends JpaRepository<CustomerModel, UUID> {
             "WHERE c.userId = :userId")
     Optional<CustomerProxy> findCustomerByUserId(@Param("userId") UUID userId);
 
+    @Query("SELECT new com.naijajug.saasurlshortner.dto.proxy.CustomerProxy(c.name," +
+            "c.id," +
+            "c.email," +
+            "c.userId," +
+            "c.companyId,c.createdDate," +
+            "c.updatedDate," +
+            "coy.name,coy.adminId) FROM CustomerModel c JOIN Company coy ON coy.id = c.companyId " +
+            "WHERE c.email = :email " +
+            "AND c.companyId = :companyId")
+    Optional<CustomerProxy> findCustomerByEmailAndCompanyId(@Param("email") String email,@Param("companyId") UUID companyId);
+
 }

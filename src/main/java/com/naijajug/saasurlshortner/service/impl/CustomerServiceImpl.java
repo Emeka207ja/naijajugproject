@@ -7,6 +7,7 @@ import com.naijajug.saasurlshortner.dto.response.AuthResponse;
 import com.naijajug.saasurlshortner.dto.response.CompanyProfile;
 import com.naijajug.saasurlshortner.dto.response.CustomerProfile;
 import com.naijajug.saasurlshortner.dto.response.ResponseWrapper;
+import com.naijajug.saasurlshortner.exceptions.BadRequestException;
 import com.naijajug.saasurlshortner.exceptions.ResourceNotFoundException;
 import com.naijajug.saasurlshortner.model.CustomerModel;
 import com.naijajug.saasurlshortner.repository.CustomerRepository;
@@ -54,9 +55,14 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public ResponseWrapper<CustomerProfile> fetchCustomerProfile() {
-        UserProxy loggedInUser = securityUtilsService.getSecurityPrincipal();
-        securityUtilsService.validateCustomerInRole();
-        return getCustomerProfileByUserId(loggedInUser.getId());
+       try {
+           UserProxy loggedInUser = securityUtilsService.getSecurityPrincipal();
+           securityUtilsService.validateCustomerInRole();
+           return getCustomerProfileByUserId(loggedInUser.getId());
+       }catch (Exception e){
+           log.error("Error occurred: ",e);
+           throw new BadRequestException(e.getMessage());
+       }
     }
 
 

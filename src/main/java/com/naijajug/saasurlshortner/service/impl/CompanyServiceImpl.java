@@ -1,15 +1,18 @@
 package com.naijajug.saasurlshortner.service.impl;
 
+import com.naijajug.saasurlshortner.dto.proxy.AgentServiceOfferingProxy;
 import com.naijajug.saasurlshortner.dto.proxy.UserProxy;
 import com.naijajug.saasurlshortner.dto.request.CreateCompanyRequest;
 import com.naijajug.saasurlshortner.dto.response.CompanyProfile;
 import com.naijajug.saasurlshortner.dto.response.CreateCompanyResponse;
 import com.naijajug.saasurlshortner.dto.response.ResponseWrapper;
+import com.naijajug.saasurlshortner.dto.response.ServiceOfferingResponse;
 import com.naijajug.saasurlshortner.enums.UserType;
 import com.naijajug.saasurlshortner.exceptions.AccessDeniedException;
 import com.naijajug.saasurlshortner.exceptions.BadRequestException;
 import com.naijajug.saasurlshortner.exceptions.ResourceNotFoundException;
 import com.naijajug.saasurlshortner.model.Company;
+import com.naijajug.saasurlshortner.repository.AgentServiceOfferingRepository;
 import com.naijajug.saasurlshortner.repository.CompanyRepository;
 import com.naijajug.saasurlshortner.service.CompanyService;
 import com.naijajug.saasurlshortner.utils.SecurityUtilsService;
@@ -18,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,6 +30,7 @@ import java.util.UUID;
 public class CompanyServiceImpl implements CompanyService {
     private  final CompanyRepository companyRepository;
     private  final SecurityUtilsService securityUtilsService;
+    private  final AgentServiceOfferingRepository agentServiceOfferingRepository;
     @Override
     public ResponseWrapper<CreateCompanyResponse> createCompany(CreateCompanyRequest payload) {
         Optional<UserProxy> loggedInUser = securityUtilsService.getPrincipal();
@@ -54,7 +59,7 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     @Override
-    public ResponseWrapper<CompanyProfile> fetchCompanyProfile(UUID adminId) {
+    public ResponseWrapper<CompanyProfile> fetchCompanyProfileByAdminId(UUID adminId) {
         Optional<UserProxy> loggedInUser = securityUtilsService.getPrincipal();
         if (loggedInUser.isEmpty()) throw new AccessDeniedException("error occurred: access denied");
         UserProxy user = loggedInUser.get();
@@ -71,12 +76,24 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     @Override
+    public ResponseWrapper<CompanyProfile> fetchCompanyProfile(UUID companyId) {
+        return fetchCompanyById(companyId);
+    }
+
+    @Override
     public ResponseWrapper<CompanyProfile> fetchCompanyById(UUID companyId) {
         Optional<CompanyProfile> companyProfileOptional = companyRepository.fetchCompanyProfileById(companyId);
         if (companyProfileOptional.isEmpty()) throw new ResourceNotFoundException("Company not found!");
-        CompanyProfile profile = companyProfileOptional.get();
+        CompanyProfile companyProfile = companyProfileOptional.get();
+        List<AgentServiceOfferingProxy>serviceOfferingList = agentServiceOfferingRepository.getAgentActiveServicesByCompanyId(companyProfile.getId());
+        List<ServiceOfferingResponse> services = serviceOfferingList.stream()
+                .map(item ->new ServiceOfferingResponse(item.getService(),item.getService().getDescription(),item.getId()))
+                .toList();
+
+        companyProfile.setModules(services);
+
         return ResponseWrapper.<CompanyProfile>builder()
-                .data(profile)
+                .data(companyProfile)
                 .statusCode(HttpStatus.OK)
                 .message("Company profile fetched successfully")
                 .build();
