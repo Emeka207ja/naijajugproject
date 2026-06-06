@@ -5,6 +5,7 @@ import com.naijajug.saasurlshortner.config.SecConfig;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -28,6 +29,7 @@ public class SecurityConfig {
 
     private final UserDetailsService userDetailsService;
     private  final SecConfig secConfig;
+    private  final JwtAuthFilter jwtAuthFilter;
 
 
     @Bean
@@ -37,17 +39,21 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
-                        .requestMatchers("/auth/signup").permitAll()
-                        .requestMatchers("/auth/login").permitAll()
+                        .requestMatchers("/api/auth/sysadmin/signup").permitAll()
+                        .requestMatchers("/api/auth/agent/signup").permitAll()
+                        .requestMatchers("/api/auth/customer/signup").permitAll()
+                        .requestMatchers("/api/auth/customer/login").permitAll()
+                        .requestMatchers(HttpMethod.GET,"/*").permitAll()
+                        .requestMatchers("/api/auth/login").permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 // Set custom authentication provider
-                .authenticationProvider(secConfig.authenticationProvider());
+                .authenticationProvider(secConfig.authenticationProvider())
 
                 // Add JWT filter before Spring Security's default filter
-//                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
