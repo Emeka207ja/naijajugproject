@@ -95,4 +95,51 @@ CREATE TABLE enable_service_request(
 )
 
 
+alter table company add column base_url varchar(255) default 'http://localhost:8080/';
+
+create table url_shortener(
+    id UUID primary key,
+    customer_id UUID,
+    company_id UUID,
+    short_code VARCHAR(50) unique,
+    long_url varchar(255),
+    created_date TIMESTAMP default CURRENT_TIMESTAMP,
+    updated_date TIMESTAMP default  CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_ush_customer_id
+        FOREIGN KEY(customer_id) REFERENCES customers(id),
+
+    CONSTRAINT fk_ush_company_id
+        FOREIGN KEY(company_id) REFERENCES company(id)
+)
+
+
+
+
+
+
+
+@Table(name = "url_shortener")
+public class UrlShortenerModel {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+    @Column(name = "customer_id")
+    private UUID customerId;
+    @Column(name = "company_id")
+    private UUID companyId;
+    @Column(name = "short_code",unique = true)
+    private String shortCode;
+    @Column(name = "long_url")
+    private String longUrl;
+    @CreationTimestamp
+@Column(name = "created_date")
+    private LocalDateTime createdDate;
+    @UpdateTimestamp
+@Column(name = "updated_date")
+    private LocalDateTime updatedDate;
+}
+
+
+
 

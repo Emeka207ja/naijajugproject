@@ -5,6 +5,7 @@ import com.naijajug.saasurlshortner.config.SecConfig;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -42,6 +43,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/agent/signup").permitAll()
                         .requestMatchers("/api/auth/customer/signup").permitAll()
                         .requestMatchers("/api/auth/customer/login").permitAll()
+                        .requestMatchers(HttpMethod.GET,"/*").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
                         .anyRequest().authenticated()
                 )
